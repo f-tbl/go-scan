@@ -7,28 +7,33 @@ import (
 	"unsafe"
 )
 
+/*
+Recieves a struct type and tries to fill it with the structure you pass.
+It also fill the non-exported properties with insecure pointers.
+Will return an error if the value passed can't fill all the properties of the struct.
+*/
 func ScanStruct[T any](value any) (T, error) {
 	var input T
 
 	destV := reflect.ValueOf(&input).Elem()
 	if destV.Kind() != reflect.Struct {
-		return input, fmt.Errorf("T debe ser una struct")
+		return input, fmt.Errorf("T must be an struct")
 	}
 
 	sourceV := reflect.ValueOf(value)
 	if !sourceV.IsValid() {
-		return input, fmt.Errorf("value no puede ser nil")
+		return input, fmt.Errorf("value cannot be nil")
 	}
 
 	for sourceV.Kind() == reflect.Ptr {
 		if sourceV.IsNil() {
-			return input, fmt.Errorf("value no puede ser nil")
+			return input, fmt.Errorf("value cannot be nil")
 		}
 		sourceV = sourceV.Elem()
 	}
 
 	if sourceV.Kind() != reflect.Struct {
-		return input, fmt.Errorf("value debe ser una struct")
+		return input, fmt.Errorf("value must be a struct")
 	}
 
 	if !sourceV.CanAddr() {
@@ -67,7 +72,7 @@ func ScanStruct[T any](value any) (T, error) {
 	for i := 0; i < destT.NumField(); i++ {
 		field := destT.Field(i)
 		if !setFields[field.Name] {
-			return input, fmt.Errorf("campo %s no fue seteado", field.Name)
+			return input, fmt.Errorf(`failed to set field "%s"`, field.Name)
 		}
 	}
 
@@ -76,7 +81,7 @@ func ScanStruct[T any](value any) (T, error) {
 
 func setValue(target reflect.Value, source reflect.Value) error {
 	if target.Type() != source.Type() {
-		return fmt.Errorf("tipos incompatibles: %s != %s", target.Type(), source.Type())
+		return fmt.Errorf("incompatible types: Target[%s] != Source[%s]", target.Type(), source.Type())
 	}
 
 	if target.CanSet() && source.CanInterface() {
@@ -85,11 +90,11 @@ func setValue(target reflect.Value, source reflect.Value) error {
 	}
 
 	if !target.CanAddr() {
-		return fmt.Errorf("target no es addressable")
+		return fmt.Errorf("target not addressable")
 	}
 
 	if !source.CanAddr() {
-		return fmt.Errorf("source no es addressable")
+		return fmt.Errorf("source not addressable")
 	}
 
 	writableTarget := reflect.NewAt(
